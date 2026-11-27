@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: assistente-pessoal-whatsapp-ia
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /var/data
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_TRANSCRIPTION_MODEL
+        value: gpt-transcribe
+      - key: OPENAI_TTS_MODEL
+        value: gpt-4o-mini-tts
+      - key: OPENAI_TTS_VOICE
+        value: alloy
+      - key: ASSISTANT_NAME
+        value: Assistente
+      - key: OWNER_NAME
+        value: Proprietario
+      - key: AUDIO_REPLY_MODE
+        value: same
+      - key: AUTO_REPLY_ENABLED
+        value: "true"
+    disk:
+      name: assistant-data
+      mountPath: /var/data
+      sizeGB: 1
