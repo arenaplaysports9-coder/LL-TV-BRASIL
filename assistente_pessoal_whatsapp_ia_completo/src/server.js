@@ -5,7 +5,6 @@ import fs from "node:fs";
 import os from "node:os";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import OpenAI, { toFile } from "openai";
 import makeWASocket, {
   DisconnectReason,
   useMultiFileAuthState,
@@ -29,7 +28,8 @@ const ADMIN_FILE = path.join(DATA_DIR, "admin-credentials.json");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(AUTH_DIR, { recursive: true });
 
-const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
 const logger = P({ level: process.env.LOG_LEVEL || "silent" });
 
 let sock = null;
@@ -106,31 +106,42 @@ async function getMediaBuffer(msg) {
     reuploadRequest: sock?.updateMediaMessage
   });
 }
-async function transcribeAudio(buffer, mimetype = "audio/ogg") {
-  if (!openai) throw new Error("OPENAI_API_KEY não configurada.");
-  const ext = mimetype.includes("mp4") ? "m4a" : mimetype.includes("mpeg") ? "mp3" : "ogg";
-  const file = await toFile(buffer, `audio.${ext}`, { type: mimetype });
-  const result = await openai.audio.transcriptions.create({
-    file,
-    model: process.env.OPENAI_TRANSCRIPTION_MODEL || "gpt-transcribe"
+async function geminiGenerate(contents, systemInstruction, generationConfig = {}) {
+  if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY não configurada. Cadastre uma chave do Google AI Studio no Render.");
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: { temperature: 0.65, maxOutputTokens: 500, ...generationConfig }
+    })
   });
-  return cleanText(result.text);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data?.error?.message || `Erro HTTP ${response.status} na API Gemini.`;
+    throw new Error(`Gemini ${response.status}: ${message}`);
+  }
+  const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
+  if (!text) throw new Error("A API Gemini não retornou texto. Verifique o limite gratuito ou tente novamente.");
+  return cleanText(text);
+}
+async function transcribeAudio(buffer, mimetype = "audio/ogg") {
+  const base64 = buffer.toString("base64");
+  const result = await geminiGenerate([{ role: "user", parts: [
+    { text: "Transcreva integralmente o áudio a seguir no idioma falado. Retorne somente a transcrição, sem comentários." },
+    { inlineData: { mimeType: mimetype || "audio/ogg", data: base64 } }
+  ] }], "Você é um serviço de transcrição fiel. Não invente palavras.", { temperature: 0.1, maxOutputTokens: 1200 });
+  return cleanText(result);
 }
 async function analyzeImage(buffer, mimetype = "image/jpeg") {
-  if (!openai) throw new Error("OPENAI_API_KEY não configurada.");
-  const dataUrl = `data:${mimetype};base64,${buffer.toString("base64")}`;
-  const response = await openai.chat.completions.create({
-    model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    messages: [{ role: "user", content: [
-      { type: "text", text: "Descreva esta imagem de forma objetiva para que eu possa responder à pessoa que a enviou." },
-      { type: "image_url", image_url: { url: dataUrl } }
-    ] }],
-    max_tokens: 350
-  });
-  return cleanText(response.choices[0]?.message?.content);
+  return geminiGenerate([{ role: "user", parts: [
+    { text: "Descreva esta imagem de forma objetiva, incluindo textos visíveis e nomes legíveis quando existirem. Não tente identificar pessoas reais pela aparência." },
+    { inlineData: { mimeType: mimetype || "image/jpeg", data: buffer.toString("base64") } }
+  ] }], "Você analisa imagens de forma objetiva e cuidadosa.", { temperature: 0.2, maxOutputTokens: 500 });
 }
 async function createReply(contactName, userText, history) {
-  if (!openai) throw new Error("OPENAI_API_KEY não configurada.");
   const system = [
     process.env.SYSTEM_PROMPT || "Você é um assistente virtual pessoal, educado e objetivo.",
     `Nome do assistente: ${process.env.ASSISTANT_NAME || "Assistente"}.`,
@@ -140,40 +151,20 @@ async function createReply(contactName, userText, history) {
     "Deixe claro que é um assistente virtual; nunca finja ser o proprietário.",
     "Não invente fatos, opiniões, compromissos, localização ou informações pessoais do proprietário.",
     "Para decisões, promessas ou dados pessoais que não estejam no contexto, diga que precisa confirmar com o proprietário.",
+    "Se perguntarem quem são as pessoas citadas, identifique os nomes que aparecem explicitamente no histórico fornecido. Diferencie nomes mencionados de contatos confirmados; não adivinhe sobrenomes nem identidades.",
     "Se a pessoa pedir para parar as respostas automáticas, respeite imediatamente.",
     "Seja natural, cordial, breve e não envie mensagens em excesso."
   ].join("\n");
-  const messages = [
-    { role: "system", content: system },
-    ...history.slice(-18).map(m => ({ role: m.role, content: m.content })),
-    { role: "user", content: userText }
-  ];
-  const completion = await openai.chat.completions.create({
-    model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    messages,
-    temperature: 0.65,
-    max_tokens: 400
-  });
-  return cleanText(completion.choices[0]?.message?.content) || "Não consegui formular uma resposta agora.";
+  const contents = history.slice(-18).map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: String(m.content || "").slice(0, 5000) }]
+  }));
+  contents.push({ role: "user", parts: [{ text: userText }] });
+  return geminiGenerate(contents, system, { temperature: 0.65, maxOutputTokens: 500 });
 }
-async function textToSpeech(text) {
-  const response = await openai.audio.speech.create({
-    model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
-    voice: process.env.OPENAI_TTS_VOICE || "alloy",
-    input: text,
-    instructions: "Fale em português brasileiro, com voz natural, simpática e clara."
-  });
-  return Buffer.from(await response.arrayBuffer());
-}
-async function sendReply(jid, text, inputKind) {
-  const mode = (process.env.AUDIO_REPLY_MODE || "same").toLowerCase();
-  const sendVoice = mode === "voice" || (mode === "same" && inputKind === "audio");
-  if (sendVoice && openai) {
-    const audio = await textToSpeech(text);
-    await sock.sendMessage(jid, { audio, mimetype: "audio/mpeg", ptt: true });
-  } else {
-    await sock.sendMessage(jid, { text });
-  }
+async function sendReply(jid, text) {
+  // Gemini configurado nesta versão responde em texto. O recebimento/transcrição de áudio continua ativo.
+  await sock.sendMessage(jid, { text });
 }
 function appendMessage(db, phone, name, role, content, extra = {}) {
   const c = db.conversations[phone] || { name, messages: [], auto: true, updatedAt: null };
@@ -188,7 +179,20 @@ function stopRequested(text) {
   return /^(parar|pare|pausa|não responda|nao responda|desativar bot|parar bot|stop)$/i.test(text.trim());
 }
 async function processIncoming(msg) {
-  if (!msg?.message || msg.key?.fromMe || msg.key?.remoteJid?.endsWith("@g.us") || msg.key?.remoteJid?.endsWith("@broadcast")) return;
+  if (!msg?.message || msg.key?.remoteJid?.endsWith("@g.us") || msg.key?.remoteJid?.endsWith("@broadcast")) return;
+  if (msg.key?.fromMe) {
+    const ownJid = msg.key.remoteJid;
+    const ownPhone = jidToPhone(ownJid);
+    if (!ownPhone || !msg.key.id) return;
+    const ownDb = readDb();
+    if (ownDb.processed.includes(`out:${msg.key.id}`)) return;
+    ownDb.processed.push(`out:${msg.key.id}`);
+    ownDb.processed = ownDb.processed.slice(-1000);
+    const ownText = cleanText(getText(msg)) || (getKind(msg) === "audio" ? "[Áudio enviado por mim]" : "[Mensagem enviada por mim]");
+    appendMessage(ownDb, ownPhone, msg.pushName || ownPhone, "assistant", ownText, { manual: true, outgoing: true, kind: getKind(msg) });
+    writeDb(ownDb);
+    return;
+  }
   const jid = msg.key.remoteJid;
   const phone = jidToPhone(jid);
   if (!phone || processing.has(msg.key.id)) return;
@@ -235,7 +239,7 @@ async function processIncoming(msg) {
     const reply = await createReply(name, text, history);
     appendMessage(db, phone, name, "assistant", reply);
     writeDb(db);
-    await sendReply(jid, reply, kind);
+    await sendReply(jid, reply);
   } catch (error) {
     console.error("Falha ao processar mensagem:", error.message);
     const db = readDb();
@@ -325,7 +329,9 @@ app.get("/api/status", admin, (_, res) => {
     connection: connectionState,
     contacts: Object.keys(db.conversations).length,
     qrAvailable: Boolean(latestQr),
-    aiConfigured: Boolean(openai)
+    aiConfigured: Boolean(GEMINI_API_KEY),
+    aiProvider: "Google Gemini",
+    aiModel: GEMINI_MODEL
   });
 });
 app.get("/api/qr", admin, (_, res) => res.json({ qr: latestQr, connection: connectionState }));

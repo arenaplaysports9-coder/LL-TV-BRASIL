@@ -1,6 +1,6 @@
 {
   "name": "assistente-pessoal-whatsapp-ia",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,6 @@
     "@whiskeysockets/baileys": "6.7.24",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "openai": "^4.77.0",
     "pino": "^9.6.0",
     "qrcode": "^1.5.4"
   }
