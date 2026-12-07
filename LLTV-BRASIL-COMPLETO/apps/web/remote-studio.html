@@ -1,0 +1,21 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLTV BRASIL | Estúdio remoto</title><link rel="stylesheet" href="/src/style.css">
+<style>
+.studio{max-width:1100px;margin:28px auto;padding:20px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.video-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.video-tile{background:#111;border:1px solid #333;border-radius:12px;overflow:hidden;min-height:210px}
+.video-tile video{width:100%;height:260px;object-fit:contain;background:#050505}.video-tile audio{display:none}
+.video-tile b{display:block;padding:10px}.muted{color:#aab0b9}
+</style></head><body><header><div><div class="brand">LLTV <span>BRASIL</span></div><small>ESTÚDIO REMOTO</small></div><a href="/">Voltar ao painel</a></header>
+<main class="studio"><p class="eyebrow">PRODUÇÃO AO VIVO</p><h1>Sala de narração e comentários</h1>
+<p class="muted">O produtor, narrador e comentarista recebem o mesmo retorno de vídeo da sala. Cada microfone é publicado como faixa de áudio independente no WebRTC.</p>
+<div class="formgrid">
+<input id="roomId" type="number" min="1" placeholder="ID da sala (ex.: 1)">
+<input id="displayName" placeholder="Seu nome">
+<select id="role"><option value="narrator">Narrador</option><option value="commentator">Comentarista</option><option value="producer">Produtor</option><option value="viewer">Somente retorno (visualizador)</option></select>
+</div>
+<div class="controls"><button id="join">Entrar na sala</button><button id="camera" class="secondary" disabled>Ativar câmera</button><button id="mic" class="secondary" disabled>Ativar microfone</button><button id="leave" class="secondary" disabled>Sair da sala</button></div>
+<p id="status" class="notice">Aguardando conexão. Configure LiveKit no servidor e HTTPS no domínio público.</p>
+<div id="videos" class="video-grid"></div>
+</main>
+<script type="module" src="/src/remote-studio.js"></script></body></html>

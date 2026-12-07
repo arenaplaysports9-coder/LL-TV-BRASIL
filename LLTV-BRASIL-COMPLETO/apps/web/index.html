@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLTV BRASIL | Plataforma Integrada</title><link rel="stylesheet" href="/src/style.css"></head>
+<body><header><div><div class="brand">LLTV <span>BRASIL</span></div><small>A CASA DAS LIGAS ALTERNATIVAS</small></div><div id="userbar"></div></header>
+<main>
+<section id="loginView" class="login"><p class="eyebrow">ACESSO RESTRITO</p><h1>Central de operações</h1><p>Entre com a conta administrativa criada na instalação.</p>
+<form id="login"><input id="email" type="email" placeholder="E-mail" required><input id="password" type="password" placeholder="Senha" required><button>Entrar</button></form><p id="message" role="status"></p></section>
+<section id="dashboard" hidden>
+<div class="welcome"><div><p class="eyebrow">PAINEL PRINCIPAL</p><h1>Central LLTV BRASIL</h1><p>Administração, WebTV, produção remota e transmissão em um único ambiente.</p></div><button id="logout" class="secondary">Sair</button></div>
+<div id="stats" class="stats"></div>
+<nav class="tabs"><button data-tab="matches" class="tab active">Partidas</button><button data-tab="playlists" class="tab">Playlists</button><button data-tab="ads" class="tab">Publicidade</button><button data-tab="schedules" class="tab">Programação 24/7</button><button data-tab="rooms" class="tab">Salas remotas</button><button data-tab="broadcast" class="tab">Motor FFmpeg</button><button data-tab="modules" class="tab">Módulos</button></nav>
+<section id="panel" class="panel"></section>
+</section></main><footer>LLTV BRASIL • Plataforma integrada • Versão inicial em evolução</footer>
+<script type="module" src="/src/main.js"></script></body></html>

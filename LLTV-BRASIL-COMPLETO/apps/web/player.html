@@ -1,0 +1,8 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLTV BRASIL | WebTV</title><link rel="stylesheet" href="/src/style.css">
+<style>.player{max-width:1100px;margin:28px auto;padding:20px}video{width:100%;background:#000;aspect-ratio:16/9;border-radius:12px}.rowline{display:flex;gap:10px;margin:14px 0}.rowline input{flex:1}</style>
+</head><body><header><div><div class="brand">LLTV <span>BRASIL</span></div><small>WEBTV • A CASA DAS LIGAS ALTERNATIVAS</small></div><a href="/">Painel</a></header>
+<main class="player"><h1>Player WebTV</h1><p class="notice">Cole o endereço HLS publicado pelo motor de transmissão. Exemplo: /media/hls/tenant-lltv/job-1/index.m3u8</p>
+<div class="rowline"><input id="src" placeholder="URL da playlist .m3u8"><button id="play">Reproduzir</button></div>
+<video id="video" controls autoplay playsinline></video><p id="status" class="muted"></p></main>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script><script type="module" src="/src/player.js"></script></body></html>

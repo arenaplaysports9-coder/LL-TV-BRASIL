@@ -1,0 +1,11 @@
+{
+  "serverUrl": "https://media.seudominio.com",
+  "roomId": "ID_DA_SALA",
+  "outputs": [
+    "narrator",
+    "commentator",
+    "mix"
+  ],
+  "autoReconnect": true,
+  "logLevel": "info"
+}
