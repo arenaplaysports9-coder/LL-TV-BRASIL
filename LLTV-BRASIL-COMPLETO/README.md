@@ -91,3 +91,17 @@ A versão v6 acrescenta captura WASAPI loopback do áudio reproduzido pelo naveg
 ## Atualização v7 — cadastro inicial do administrador
 
 No primeiro acesso, o painel detecta automaticamente a ausência de usuários e apresenta o formulário para criar a conta administrativa principal. A senha deve ter pelo menos 12 caracteres. Após o cadastro, o endpoint inicial é bloqueado e o usuário entra diretamente no painel. Consulte `docs/CHANGELOG-v7.md` e `docs/SEGURANCA.md`.
+
+## Deploy no Render (API + interface no mesmo serviço)
+
+Para publicar a plataforma completa em um único Web Service:
+
+- **Root Directory:** vazio (raiz do repositório)
+- **Build Command:** `npm install`
+- **Start Command:** `npm start`
+- **Runtime:** Node.js 22.x (já indicado em `.node-version` e `package.json`)
+- **Health Check Path:** `/api/health`
+
+A API Express também serve a interface de `apps/web`. Assim, a página inicial fica em `/`,
+e os arquivos da interface são carregados pela mesma origem da API. Não configure o Root
+Directory como `apps/api`, pois os workspaces e o comando `npm start` ficam na raiz.

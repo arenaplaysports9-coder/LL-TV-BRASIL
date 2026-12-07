@@ -9,6 +9,7 @@ import { createParticipantToken } from './livekit.js';
 import { startHlsJob, startPlaylistHlsJob, stopHlsJob, listBroadcastProcesses, validateInputUrl } from './broadcast.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Reconcilia processos que estavam ativos quando a API foi encerrada/reiniciada.
 db.prepare("UPDATE broadcast_jobs SET status='interrupted' WHERE status IN ('starting','running')").run();
@@ -16,9 +17,14 @@ db.prepare("UPDATE schedule_runs SET status='interrupted',ended_at=? WHERE statu
 db.prepare('UPDATE schedule_blocks SET last_started_date=NULL WHERE enabled=1').run();
 
 const app = express();
+// A API e a interface web são servidas pelo mesmo serviço no Render.
+// Caminho calculado a partir deste arquivo, sem depender do diretório de execução.
+const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web');
 app.use(helmet());
 app.use(cors({ origin: process.env.WEB_ORIGIN?.split(',') || 'http://localhost:5173' }));
 app.use(express.json({ limit: '1mb' }));
+app.use(express.static(webRoot, { index: false, fallthrough: true }));
+app.get('/', (_req, res) => res.sendFile(path.join(webRoot, 'index.html')));
 
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 const matchSchema = z.object({
