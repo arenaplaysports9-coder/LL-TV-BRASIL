@@ -391,6 +391,11 @@ const schedulerTick = async () => {
 };
 setInterval(() => { schedulerTick().catch(error => console.error('Scheduler:',error)); }, 5000).unref?.();
 
+// Garante respostas JSON para rotas /api inexistentes, em vez da página HTML padrão do Express.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `Rota da API não encontrada: ${req.method} ${req.originalUrl}` });
+});
+
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ error: 'Erro interno.' });

@@ -109,3 +109,8 @@ Directory como `apps/api`, pois os workspaces e o comando `npm start` ficam na r
 
 ### Acesso de usuários já cadastrados
 Na página inicial, o botão **Acessar minha conta cadastrada** abre o formulário de login. O usuário informa o e-mail e a senha já cadastrados. No primeiro acesso, a tela de criação da conta administrativa continua sendo exibida até que o administrador inicial seja criado.
+
+
+## Diagnóstico de resposta HTML no login (v10)
+
+A interface agora valida o tipo de conteúdo antes de interpretar respostas da API como JSON e apresenta o endereço que respondeu incorretamente. O servidor também responde em JSON quando uma rota `/api` não existe. Para implantação no Render, use um único serviço Web apontando para a raiz do repositório, Build Command `npm install` e Start Command `npm start`; não publique `apps/web` como Static Site separado sem configurar `LLTV_API_BASE` para a URL pública da API.

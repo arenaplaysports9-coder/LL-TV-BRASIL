@@ -3,6 +3,18 @@ const API = (window.LLTV_API_BASE || `${location.origin}/api`).replace(/\/$/, ''
 const $ = s => document.querySelector(s);
 let token = sessionStorage.getItem('lltv_token');
 let currentTab = 'matches';
+async function readApiJson(response) {
+  const contentType = response.headers.get('content-type') || '';
+  const raw = await response.text();
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const isHtml = /^\s*<!doctype html|^\s*<html/i.test(raw);
+    throw new Error(isHtml
+      ? `A API devolveu uma página HTML em vez de JSON. Endereço consultado: ${response.url}. Verifique se o Render está executando o serviço pela raiz do projeto, com Start Command npm start.`
+      : `Resposta inválida da API (${contentType || 'tipo não informado'}). Endereço: ${response.url}`);
+  }
+  try { return raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error(`A API retornou JSON inválido. Endereço: ${response.url}`); }
+}
 const modules = [
 ['Administração','Usuários, funções, permissões e auditoria'],['Gestão esportiva','Equipes, competições, partidas e agenda'],
 ['Remote Studio','Narrador, comentarista, produtor e salas'],['Retorno de vídeo','Vídeo compartilhado e sincronização'],
@@ -16,7 +28,7 @@ const modules = [
 ];
 async function api(path, options={}) {
   const res = await fetch(API+path,{...options,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...options.headers}});
-  const data = await res.json().catch(()=>({}));
+  const data = await readApiJson(res);
   if(!res.ok) throw new Error(data.error || `Erro HTTP ${res.status}`);
   return data;
 }
@@ -81,7 +93,7 @@ $('#backToStart').addEventListener('click', () => {
 async function configureFirstAccess(){
   try {
     const response = await fetch(API + '/setup/status');
-    const status = await response.json();
+    const status = await readApiJson(response);
     if (response.ok && status.setupRequired) {
       $('#accessAccount').hidden = true;
       $('#loginArea').hidden = true;
@@ -104,7 +116,7 @@ $('#initialSetup').addEventListener('submit', async e => {
   $('#message').textContent = 'Criando conta administrativa...';
   try {
     const response = await fetch(API + '/setup/initial-admin', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name,email,password}) });
-    const data = await response.json();
+    const data = await readApiJson(response);
     if (!response.ok) throw new Error(data.error || 'Não foi possível criar a conta.');
     token = data.token;
     sessionStorage.setItem('lltv_token', token);
@@ -115,7 +127,7 @@ $('#initialSetup').addEventListener('submit', async e => {
 
 $('#login').addEventListener('submit',async e=>{
   e.preventDefault();$('#message').textContent='Conectando...';
-  try{const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#email').value,password:$('#password').value})});const d=await r.json();if(!r.ok)throw new Error(d.error);token=d.token;sessionStorage.setItem('lltv_token',token);showDashboard(d.user);await loadSummary()}catch(x){$('#message').textContent=x.message}
+  try{const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#email').value,password:$('#password').value})});const d=await readApiJson(r);if(!r.ok)throw new Error(d.error);token=d.token;sessionStorage.setItem('lltv_token',token);showDashboard(d.user);await loadSummary()}catch(x){$('#message').textContent=x.message}
 });
 $('#logout').onclick=()=>{sessionStorage.removeItem('lltv_token');location.reload()};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>loadTab(b.dataset.tab));
