@@ -1,5 +1,6 @@
 
-const API = `${location.protocol}//${location.hostname}:3000/api`;
+// API publicada no mesmo domínio do painel (Render).
+const API = '/api';
 const $ = s => document.querySelector(s);
 let token = sessionStorage.getItem('lltv_token');
 let currentTab = 'matches';

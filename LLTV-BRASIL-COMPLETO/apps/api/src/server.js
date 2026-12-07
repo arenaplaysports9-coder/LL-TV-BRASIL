@@ -9,6 +9,7 @@ import { createParticipantToken } from './livekit.js';
 import { startHlsJob, startPlaylistHlsJob, stopHlsJob, listBroadcastProcesses, validateInputUrl } from './broadcast.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Reconcilia processos que estavam ativos quando a API foi encerrada/reiniciada.
 db.prepare("UPDATE broadcast_jobs SET status='interrupted' WHERE status IN ('starting','running')").run();
@@ -19,6 +20,17 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: process.env.WEB_ORIGIN?.split(',') || 'http://localhost:5173' }));
 app.use(express.json({ limit: '1mb' }));
+
+// Publica o frontend junto com a API no mesmo serviço do Render.
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const webDir = path.resolve(currentDir, '../../web');
+app.use(express.static(webDir));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Rota da API não encontrada.' });
+  res.sendFile(path.join(webDir, 'index.html'), error => {
+    if (error) next(error);
+  });
+});
 
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 const matchSchema = z.object({
