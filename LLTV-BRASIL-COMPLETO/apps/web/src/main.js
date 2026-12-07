@@ -1,6 +1,5 @@
 
-// API publicada no mesmo domínio do painel (Render).
-const API = '/api';
+const API = (window.LLTV_API_BASE || `${location.origin}/api`).replace(/\/$/, '');
 const $ = s => document.querySelector(s);
 let token = sessionStorage.getItem('lltv_token');
 let currentTab = 'matches';
@@ -68,10 +67,44 @@ async function loadTab(tab){
     }
   }catch(e){panel.innerHTML=`<p class="notice">Não foi possível carregar: ${esc(e.message)}</p>`;}
 }
+async function configureFirstAccess(){
+  try {
+    const response = await fetch(API + '/setup/status');
+    const status = await response.json();
+    if (response.ok && status.setupRequired) {
+      $('#login').hidden = true;
+      $('#initialSetup').hidden = false;
+      $('#accessTitle').textContent = 'Primeiro acesso';
+      $('#accessDescription').textContent = 'Crie a conta do administrador principal da LLTV BRASIL. O cadastro será encerrado após a criação desta conta.';
+    }
+  } catch (error) {
+    $('#message').textContent = 'Não foi possível verificar o primeiro acesso. Confira a conexão com a API.';
+  }
+}
+$('#initialSetup').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#adminName').value.trim();
+  const email = $('#setupEmail').value.trim();
+  const password = $('#setupPassword').value;
+  const confirmation = $('#setupPasswordConfirm').value;
+  if (password !== confirmation) { $('#message').textContent = 'As senhas não conferem.'; return; }
+  $('#message').textContent = 'Criando conta administrativa...';
+  try {
+    const response = await fetch(API + '/setup/initial-admin', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name,email,password}) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Não foi possível criar a conta.');
+    token = data.token;
+    sessionStorage.setItem('lltv_token', token);
+    showDashboard(data.user);
+    await loadSummary();
+  } catch (error) { $('#message').textContent = error.message; }
+});
+
 $('#login').addEventListener('submit',async e=>{
   e.preventDefault();$('#message').textContent='Conectando...';
   try{const r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('#email').value,password:$('#password').value})});const d=await r.json();if(!r.ok)throw new Error(d.error);token=d.token;sessionStorage.setItem('lltv_token',token);showDashboard(d.user);await loadSummary()}catch(x){$('#message').textContent=x.message}
 });
 $('#logout').onclick=()=>{sessionStorage.removeItem('lltv_token');location.reload()};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>loadTab(b.dataset.tab));
+configureFirstAccess();
 if(token){api('/auth/me').then(async d=>{showDashboard(d.user);await loadSummary()}).catch(()=>{sessionStorage.removeItem('lltv_token');token=null})}

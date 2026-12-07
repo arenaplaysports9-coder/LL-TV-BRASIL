@@ -9,7 +9,6 @@ import { createParticipantToken } from './livekit.js';
 import { startHlsJob, startPlaylistHlsJob, stopHlsJob, listBroadcastProcesses, validateInputUrl } from './broadcast.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // Reconcilia processos que estavam ativos quando a API foi encerrada/reiniciada.
 db.prepare("UPDATE broadcast_jobs SET status='interrupted' WHERE status IN ('starting','running')").run();
@@ -20,17 +19,6 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: process.env.WEB_ORIGIN?.split(',') || 'http://localhost:5173' }));
 app.use(express.json({ limit: '1mb' }));
-
-// Publica o frontend junto com a API no mesmo serviço do Render.
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const webDir = path.resolve(currentDir, '../../web');
-app.use(express.static(webDir));
-app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Rota da API não encontrada.' });
-  res.sendFile(path.join(webDir, 'index.html'), error => {
-    if (error) next(error);
-  });
-});
 
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 const matchSchema = z.object({
@@ -43,6 +31,41 @@ const matchSchema = z.object({
 });
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'lltv-api', time: new Date().toISOString() }));
+
+// O cadastro inicial só é permitido enquanto a tabela de usuários estiver vazia.
+const initialAdminSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(12).max(128)
+});
+app.get('/api/setup/status', (_req, res) => {
+  const count = db.prepare('SELECT COUNT(*) AS total FROM users').get().total;
+  res.json({ setupRequired: count === 0 });
+});
+app.post('/api/setup/initial-admin', async (req, res) => {
+  const parsed = initialAdminSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Informe nome, e-mail válido e senha com pelo menos 12 caracteres.' });
+  const createInitialAdmin = db.transaction((data) => {
+    const count = db.prepare('SELECT COUNT(*) AS total FROM users').get().total;
+    if (count !== 0) return null;
+    const result = db.prepare(`INSERT INTO users(name,email,password_hash,role,tenant_id,active)
+      VALUES(?,?,?,'admin','lltv',1)`).run(data.name, data.email, data.passwordHash);
+    return db.prepare('SELECT id,name,email,role,tenant_id FROM users WHERE id=?').get(Number(result.lastInsertRowid));
+  });
+  try {
+    const email = parsed.data.email.toLowerCase();
+    const passwordHash = await hashPassword(parsed.data.password);
+    const user = createInitialAdmin({ name: parsed.data.name, email, passwordHash });
+    if (!user) return res.status(409).json({ error: 'O cadastro inicial já foi concluído. Entre com sua conta administrativa.' });
+    const token = signToken(user);
+    db.prepare('INSERT INTO audit_log(user_id,action,entity,entity_id) VALUES(?,?,?,?)')
+      .run(user.id, 'setup.initial_admin_created', 'user', String(user.id));
+    return res.status(201).json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+  } catch (error) {
+    console.error('Falha no cadastro inicial:', error);
+    return res.status(500).json({ error: 'Não foi possível concluir o cadastro inicial.' });
+  }
+});
 
 app.post('/api/auth/login', async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);

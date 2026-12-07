@@ -19,10 +19,14 @@ npm run dev
 ```
 A API ficará em `http://localhost:3000`. Na primeira execução, o banco SQLite de desenvolvimento é criado automaticamente.
 
-Criar administrador inicial:
+**Primeiro acesso:** abra o painel web. Se ainda não houver nenhum usuário cadastrado, o formulário de criação do administrador principal aparecerá automaticamente. Informe nome, e-mail e uma senha com pelo menos 12 caracteres. Após a criação, o cadastro público inicial é bloqueado automaticamente.
+
+Alternativamente, em instalação local, o administrador pode ser criado pelo terminal (somente quando a tabela de usuários estiver vazia):
 ```bash
-npm run create-admin -- --email admin@lltv.local --password "TroqueEstaSenha123!"
+npm run create-admin -- --email admin@lltv.local --password "UseUmaSenhaForteCom12+"
 ```
+
+Em hospedagem com frontend e API em serviços separados, configure `window.LLTV_API_BASE` no `apps/web/index.html` com a URL pública da API terminada em `/api` e configure `WEB_ORIGIN` na API com a origem do frontend.
 
 ## Execução com Docker
 ```bash
@@ -48,7 +52,7 @@ Consulte `docs/INSTALACAO.md` e `docs/CONFIGURACAO-OBS.md`.
 6. Não anunciar uma transmissão como operacional até completar os testes de ponta a ponta.
 
 ## Estado desta versão ampliada
-A interface administrativa agora inclui login, painel-resumo, cadastro de partidas, criação de registros de sala, cadastro de playlists vazias e cadastro/ativação de anúncios. A API inclui endpoints correspondentes. A criação de um registro de sala ainda não equivale a uma sala WebRTC operacional; para isso é necessário configurar LiveKit, gerar tokens de acesso e implementar os clientes de áudio/vídeo. O motor FFmpeg, o player HLS e o Audio Bridge também exigem implementação e testes adicionais.
+A interface administrativa agora inclui primeiro acesso com criação única e protegida da conta de administrador principal, login, painel-resumo, cadastro de partidas, criação de registros de sala, cadastro de playlists vazias e cadastro/ativação de anúncios. A API inclui endpoints correspondentes. A criação de um registro de sala ainda não equivale a uma sala WebRTC operacional; para isso é necessário configurar LiveKit, gerar tokens de acesso e implementar os clientes de áudio/vídeo. O motor FFmpeg, o player HLS e o Audio Bridge também exigem implementação e testes adicionais.
 
 ## Próximas implementações
 A base está preparada para evoluir para RBAC completo, gestão multi-tenant, salas LiveKit, convites temporários, player HLS, agendamento/playlist, inserção de comerciais, monitoramento, gravação e empacotamento do Audio Bridge.
@@ -83,3 +87,7 @@ O projeto-fonte do Audio Bridge agora inclui ganho e mute independentes para nar
 ## Atualização v6 — retorno de áudio do estúdio remoto
 
 A versão v6 acrescenta captura WASAPI loopback do áudio reproduzido pelo navegador e sua inclusão no barramento mix do Audio Bridge. Consulte `apps/audio-bridge/windows/README.md` e `docs/VALIDACAO-OPERACIONAL-v6.md`. O retorno depende de um endpoint de reprodução separado e de uma sessão WebRTC ativa no navegador; não equivale a uma integração nativa LiveKit no aplicativo Windows.
+
+## Atualização v7 — cadastro inicial do administrador
+
+No primeiro acesso, o painel detecta automaticamente a ausência de usuários e apresenta o formulário para criar a conta administrativa principal. A senha deve ter pelo menos 12 caracteres. Após o cadastro, o endpoint inicial é bloqueado e o usuário entra diretamente no painel. Consulte `docs/CHANGELOG-v7.md` e `docs/SEGURANCA.md`.
