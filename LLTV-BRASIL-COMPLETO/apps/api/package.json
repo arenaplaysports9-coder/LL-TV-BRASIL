@@ -20,5 +20,8 @@
     "zod": "^3.24.1",
     "livekit-server-sdk": "^2.9.6"
   },
-  "devDependencies": {}
+  "devDependencies": {},
+  "engines": {
+    "node": "22.x"
+  }
 }
