@@ -105,3 +105,7 @@ Para publicar a plataforma completa em um único Web Service:
 A API Express também serve a interface de `apps/web`. Assim, a página inicial fica em `/`,
 e os arquivos da interface são carregados pela mesma origem da API. Não configure o Root
 Directory como `apps/api`, pois os workspaces e o comando `npm start` ficam na raiz.
+
+
+### Acesso de usuários já cadastrados
+Na página inicial, o botão **Acessar minha conta cadastrada** abre o formulário de login. O usuário informa o e-mail e a senha já cadastrados. No primeiro acesso, a tela de criação da conta administrativa continua sendo exibida até que o administrador inicial seja criado.

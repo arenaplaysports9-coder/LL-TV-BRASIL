@@ -67,11 +67,24 @@ async function loadTab(tab){
     }
   }catch(e){panel.innerHTML=`<p class="notice">Não foi possível carregar: ${esc(e.message)}</p>`;}
 }
+$('#accessAccount').addEventListener('click', () => {
+  $('#accessAccount').hidden = true;
+  $('#loginArea').hidden = false;
+  $('#email').focus();
+});
+$('#backToStart').addEventListener('click', () => {
+  $('#loginArea').hidden = true;
+  $('#accessAccount').hidden = false;
+  $('#message').textContent = '';
+});
+
 async function configureFirstAccess(){
   try {
     const response = await fetch(API + '/setup/status');
     const status = await response.json();
     if (response.ok && status.setupRequired) {
+      $('#accessAccount').hidden = true;
+      $('#loginArea').hidden = true;
       $('#login').hidden = true;
       $('#initialSetup').hidden = false;
       $('#accessTitle').textContent = 'Primeiro acesso';

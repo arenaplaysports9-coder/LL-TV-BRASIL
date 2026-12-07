@@ -4,7 +4,8 @@
 <body><header><div><div class="brand">LLTV <span>BRASIL</span></div><small>A CASA DAS LIGAS ALTERNATIVAS</small></div><div id="userbar"></div></header>
 <main>
 <section id="loginView" class="login"><p class="eyebrow">ACESSO À PLATAFORMA</p><h1 id="accessTitle">Central de operações</h1><p id="accessDescription">Entre com sua conta administrativa.</p>
-<form id="login"><input id="email" type="email" placeholder="E-mail" autocomplete="username" required><input id="password" type="password" placeholder="Senha" autocomplete="current-password" required><button>Entrar</button></form>
+<button id="accessAccount" type="button" class="access-button">Acessar minha conta cadastrada</button>
+<div id="loginArea" hidden><form id="login"><input id="email" type="email" placeholder="E-mail" autocomplete="username" required><input id="password" type="password" placeholder="Senha" autocomplete="current-password" required><button type="submit">Entrar na plataforma</button></form><button id="backToStart" type="button" class="secondary back-button">Voltar ao início</button></div>
 <form id="initialSetup" hidden><input id="adminName" type="text" placeholder="Nome completo" autocomplete="name" minlength="2" maxlength="120" required><input id="setupEmail" type="email" placeholder="E-mail administrativo" autocomplete="email" required><input id="setupPassword" type="password" placeholder="Crie uma senha (mínimo 12 caracteres)" autocomplete="new-password" minlength="12" required><input id="setupPasswordConfirm" type="password" placeholder="Confirme a senha" autocomplete="new-password" minlength="12" required><button>Criar conta administrativa</button></form>
 <p id="message" role="status" aria-live="polite"></p></section>
 <section id="dashboard" hidden>
